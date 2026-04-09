@@ -16,3 +16,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-04-09 11:00:00
+
+* **Commit**: `feat: implement MemoryOfflineQueue thread-safe local queue`
+* **Details**: Implement a mutex-based, thread-safe in-memory FIFO queue for offline OCPP events.
+
+---
+
