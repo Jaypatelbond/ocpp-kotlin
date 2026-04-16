@@ -30,3 +30,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-04-16 09:20:00
+
+* **Commit**: `test: add unit tests for MemoryOfflineQueue`
+* **Details**: Implement comprehensive test cases verifying thread-safety and duplicate avoidance in offline message queues.
+
+---
+
