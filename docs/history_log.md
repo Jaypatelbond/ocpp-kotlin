@@ -37,3 +37,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-04-20 15:30:00
+
+* **Commit**: `feat: add Smart Charging Profile model structures`
+* **Details**: Define type-safe models for Smart Charging schedule periods and profiles according to OCPP specifications.
+
+---
+
