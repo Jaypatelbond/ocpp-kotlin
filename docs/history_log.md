@@ -44,3 +44,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-04-23 10:10:00
+
+* **Commit**: `feat: implement CompositeScheduleCalculator for smart profile blending`
+* **Details**: Implement composite limit calculator to overlay and stack charging profiles.
+
+---
+
