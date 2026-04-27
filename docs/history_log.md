@@ -51,3 +51,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-04-27 14:40:00
+
+* **Commit**: `test: add unit tests for CompositeScheduleCalculator`
+* **Details**: Add tests to verify stacking, overlap precedence, and default values calculation inside CompositeScheduleCalculator.
+
+---
+
