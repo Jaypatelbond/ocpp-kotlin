@@ -58,3 +58,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-04-30 11:15:00
+
+* **Commit**: `feat: add SOAP envelope and header data models`
+* **Details**: Define SoapEnvelope and SoapHeader models for SOAP endpoints message transport.
+
+---
+
