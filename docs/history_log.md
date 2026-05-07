@@ -72,3 +72,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-05-07 10:30:00
+
+* **Commit**: `test: add unit tests for SoapSerializer`
+* **Details**: Add tests to assert envelope XML structures and payload serialization accuracy.
+
+---
+
