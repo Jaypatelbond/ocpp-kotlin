@@ -79,3 +79,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-05-11 15:45:00
+
+* **Commit**: `feat: integrate OfflineQueue into OkHttpOcppTransport`
+* **Details**: Hook the offline queue directly inside the WebSocket send and open callbacks.
+
+---
+

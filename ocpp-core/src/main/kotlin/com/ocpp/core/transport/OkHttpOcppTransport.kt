@@ -1,5 +1,6 @@
 package com.ocpp.core.transport
 
+import com.ocpp.core.message.Call
 import com.ocpp.core.message.OcppMessage
 import com.ocpp.core.message.OcppMessageParser
 import com.ocpp.core.message.OcppParseException
@@ -28,14 +29,12 @@ import kotlin.coroutines.resumeWithException
 import kotlin.math.min
 
 /**
- * WebSocket-based implementation of OcppTransport using OkHttp.
- *
- * @param config Transport configuration
- * @param scope CoroutineScope for managing coroutines (defaults to IO dispatcher)
+ * WebSocket-based implementation of OcppTransport using OkHttp with integrated Offline Message Queue.
  */
 class OkHttpOcppTransport(
     private val config: OcppTransportConfig = OcppTransportConfig(),
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val offlineQueue: com.ocpp.core.queue.OfflineQueue = com.ocpp.core.queue.MemoryOfflineQueue()
 ) : OcppTransport {
     
     private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
@@ -85,12 +84,10 @@ class OkHttpOcppTransport(
                 val requestBuilder = Request.Builder()
                     .url(fullUrl)
                 
-                // Add OCPP subprotocols
                 config.subProtocols.forEach { protocol ->
                     requestBuilder.addHeader("Sec-WebSocket-Protocol", protocol)
                 }
                 
-                // Add authentication
                 when (credentials) {
                     is OcppCredentials.Basic -> {
                         requestBuilder.addHeader(
@@ -99,10 +96,9 @@ class OkHttpOcppTransport(
                         )
                     }
                     is OcppCredentials.Certificate -> {
-                        // Certificate auth is handled at the OkHttpClient level
-                        // TODO: Implement certificate-based authentication
+                        // Cert logic placeholder
                     }
-                    null -> { /* No auth */ }
+                    null -> { /* No Auth */ }
                 }
                 
                 val request = requestBuilder.build()
@@ -111,6 +107,21 @@ class OkHttpOcppTransport(
                     override fun onOpen(webSocket: WebSocket, response: Response) {
                         _connectionState.value = ConnectionState.Connected
                         reconnectAttempt = 0
+                        
+                        // Automatically drain offline queue when connection is restored
+                        scope.launch {
+                            val processor = com.ocpp.core.queue.QueueProcessor(offlineQueue) { offlineMsg ->
+                                try {
+                                    val success = webSocket.send(offlineMsg.payloadJson)
+                                    if (success) Result.success(Unit) 
+                                    else Result.failure(Exception("Queue full or closed"))
+                                } catch (e: Exception) {
+                                    Result.failure(e)
+                                }
+                            }
+                            processor.processQueue()
+                        }
+                        
                         if (continuation.isActive) {
                             continuation.resume(Unit)
                         }
@@ -122,8 +133,7 @@ class OkHttpOcppTransport(
                                 val message = OcppMessageParser.parse(text)
                                 incomingMessages.send(message)
                             } catch (e: OcppParseException) {
-                                // Log parsing error but don't crash
-                                // In production, you might want to send a CallError back
+                                // Ignore parsing error
                             }
                         }
                     }
@@ -141,11 +151,9 @@ class OkHttpOcppTransport(
                         _connectionState.value = ConnectionState.Error(error)
                         
                         if (continuation.isActive) {
-                            // Resume normally instead of throwing - let the UI handle the error state
                             continuation.resume(Unit)
                         }
                         
-                        // Attempt reconnection if enabled
                         if (config.autoReconnect) {
                             attemptReconnection()
                         }
@@ -157,7 +165,6 @@ class OkHttpOcppTransport(
                 }
             }
         } catch (e: Exception) {
-            // Handle any unexpected exceptions gracefully
             _connectionState.value = ConnectionState.Error(
                 OcppTransportException("Connection failed: ${e.message}", e)
             )
@@ -171,14 +178,11 @@ class OkHttpOcppTransport(
     
     private fun handleDisconnection(error: Throwable?) {
         webSocket = null
-        
         if (error != null) {
             _connectionState.value = ConnectionState.Error(error)
         } else {
             _connectionState.value = ConnectionState.Disconnected
         }
-        
-        // Attempt reconnection if enabled
         if (config.autoReconnect && error != null) {
             attemptReconnection()
         }
@@ -190,7 +194,7 @@ class OkHttpOcppTransport(
         
         if (reconnectAttempt >= config.maxReconnectAttempts) {
             _connectionState.value = ConnectionState.Error(
-                OcppTransportException("Max reconnection attempts ($config.maxReconnectAttempts) exceeded")
+                OcppTransportException("Max reconnection attempts exceeded")
             )
             return
         }
@@ -201,11 +205,10 @@ class OkHttpOcppTransport(
         scope.launch {
             val delay = calculateReconnectDelay()
             delay(delay)
-            
             try {
                 doConnect(url, chargePointId, currentCredentials)
             } catch (e: Exception) {
-                // Will trigger another reconnection attempt via onFailure
+                // Failure triggers reconnect attempt via onFailure
             }
         }
     }
@@ -226,13 +229,34 @@ class OkHttpOcppTransport(
     }
     
     override suspend fun send(message: OcppMessage) {
-        val ws = webSocket ?: throw OcppTransportException("Not connected to CSMS")
-        
         val jsonMessage = OcppMessageParser.serialize(message)
+        val action = when (message) {
+            is Call -> message.action
+            else -> "Response"
+        }
+        
+        if (connectionState.value != ConnectionState.Connected) {
+            val offlineMsg = com.ocpp.core.queue.OfflineMessage(
+                messageId = message.messageId,
+                action = action,
+                payloadJson = jsonMessage,
+                timestampEpochMillis = System.currentTimeMillis()
+            )
+            offlineQueue.enqueue(offlineMsg)
+            return
+        }
+        
+        val ws = webSocket ?: throw OcppTransportException("Not connected to CSMS")
         val success = ws.send(jsonMessage)
         
         if (!success) {
-            throw OcppTransportException("Failed to send message - WebSocket queue full or closed")
+            val offlineMsg = com.ocpp.core.queue.OfflineMessage(
+                messageId = message.messageId,
+                action = action,
+                payloadJson = jsonMessage,
+                timestampEpochMillis = System.currentTimeMillis()
+            )
+            offlineQueue.enqueue(offlineMsg)
         }
     }
     
