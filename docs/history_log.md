@@ -86,3 +86,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-05-14 09:50:00
+
+* **Commit**: `refactor: clean up and optimize imports in ocpp-core transport package`
+* **Details**: Tidy up imports and code formatting in all transport layer files.
+
+---
+
