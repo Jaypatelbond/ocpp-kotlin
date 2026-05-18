@@ -93,3 +93,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-05-18 14:20:00
+
+* **Commit**: `docs: update README with offline queue and smart charging features`
+* **Details**: Document offline message queue capabilities and smart charging stack calculators in README.md.
+
+---
+
