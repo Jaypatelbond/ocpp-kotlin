@@ -100,3 +100,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-05-22 11:05:00
+
+* **Commit**: `docs: update docs/TRANSACTION_FLOW.md with client queuing behaviors`
+* **Details**: Incorporate transactional safety and offline buffering guarantees inside the transaction documentation.
+
+---
+
