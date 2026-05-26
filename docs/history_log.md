@@ -107,3 +107,10 @@ This log records development commits and details retrospectively.
 
 ---
 
+## 2026-05-26 15:30:00
+
+* **Commit**: `docs: update CHANGELOG.md for v1.2.0 release`
+* **Details**: Summarize offline buffering, smart charging profiles calculations, and SOAP XML serialization enhancements in release notes.
+
+---
+
